@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中医门诊处方开具系统</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#8B4513',      // 咖啡色主色
+                        secondary: '#5D4037',    // 深棕色
+                        accent: '#B71C1C',       // 暗红色强调色
+                        gold: '#FFD700',         // 金色
+                        background: '#FFF8E1',   // 浅米色背景
+                        'text-dark': '#333333',  // 深灰色文字
+                        'text-medium': '#666666' // 中灰色文字
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        serif: ['Noto Serif SC', 'serif']
+                    },
+                    boxShadow: {
+                        'card': '0 4px 6px -1px rgba(139, 69, 19, 0.1), 0 2px 4px -1px rgba(139, 69, 19, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(139, 69, 19, 0.1), 0 4px 6px -2px rgba(139, 69, 19, 0.05)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .glass-effect {
+                @apply bg-white bg-opacity-20 backdrop-blur-lg;
+            }
+            .card-transition {
+                @apply transition-all duration-300 ease-in-out;
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+            .text-shadow {
+                text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+            }
+            .bg-texture {
+                background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%238b4513' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+            }
+        }
+    </style>
+</head>
+<body class="bg-background bg-texture min-h-screen flex flex-col">
+    <!-- 音频控制 -->
+    <audio id="backgroundMusic" loop>
+        <source src="https://example.com/patch-adams-theme.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- 顶部导航栏 -->
+    <header class="bg-primary text-white shadow-md">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-4">
+                <i class="fa fa-heartbeat text-2xl"></i>
+                <h1 class="text-xl font-bold">中医门诊处方开具系统</h1>
+            </div>
+            <div class="flex items-center space-x-6">
+                <button id="musicToggle" class="flex items-center space-x-1 hover:text-gold transition-colors">
+                    <i class="fa fa-music"></i>
+                    <span>背景音乐</span>
+                </button>
+                <div class="relative">
+                    <button class="flex items-center space-x-1 hover:text-gold transition-colors">
+                        <i class="fa fa-bell"></i>
+                        <span class="absolute -top-1 -right-1 bg-accent text-white text-xs rounded-full h-4 w-4 flex items-center justify-center">3</span>
+                    </button>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <img src="https://p3-doubao-search-sign.byteimg.com/tos-cn-i-xv4ileqgde/2046273b044240849077b3bec1e09742~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763098060&x-signature=HA2AzFLiP54n2j8y5jDNB9hIRzM%3D" alt="医生头像" class="h-8 w-8 rounded-full object-cover border-2 border-white">
+                    <span>张医生</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容区 -->
+    <main class="flex flex-1">
+        <!-- 左侧导航栏 -->
+        <nav class="w-64 bg-secondary text-white p-4 flex flex-col">
+            <div class="mb-8">
+                <h2 class="text-lg font-bold mb-4 flex items-center">
+                    <i class="fa fa-th-large mr-2"></i>
+                    功能导航
+                </h2>
+                <ul class="space-y-2">
+                    <li>
+                        <a href="#" class="nav-link flex items-center p-2 rounded-lg bg-primary bg-opacity-70" data-target="dashboard">
+                            <i class="fa fa-dashboard w-6"></i>
+                            <span>首页</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link flex items-center p-2 rounded-lg hover:bg-primary hover:bg-opacity-50 transition-colors" data-target="patient-admission">
+                            <i class="fa fa-user-plus w-6"></i>
+                            <span>接诊管理</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link flex items-center p-2 rounded-lg hover:bg-primary hover:bg-opacity-50 transition-colors" data-target="patient-management">
+                            <i class="fa fa-users w-6"></i>
+                            <span>患者管理</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link flex items-center p-2 rounded-lg hover:bg-primary hover:bg-opacity-50 transition-colors" data-target="prescription-templates">
+                            <i class="fa fa-file-text w-6"></i>
+                            <span>处方模板</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link flex items-center p-2 rounded-lg hover:bg-primary hover:bg-opacity-50 transition-colors" data-target="herb-management">
+                            <i class="fa fa-leaf w-6"></i>
+                            <span>中药管理</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link flex items-center p-2 rounded-lg hover:bg-primary hover:bg-opacity-50 transition-colors" data-target="doctor-management">
+                            <i class="fa fa-user-md w-6"></i>
+                            <span>医生管理</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="nav-link flex items-center p-2 rounded-lg hover:bg-primary hover:bg-opacity-50 transition-colors" data-target="system-settings">
+                            <i class="fa fa-cog w-6"></i>
+                            <span>系统设置</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="mt-auto">
+                <div class="bg-primary bg-opacity-30 p-4 rounded-lg">
+                    <h3 class="font-bold mb-2 flex items-center">
+                        <i class="fa fa-calendar-check-o mr-2"></i>
+                        今日日程
+                    </h3>
+                    <ul class="text-sm space-y-2">
+                        <li class="flex items-center">
+                            <span class="bg-accent text-white text-xs px-2 py-1 rounded mr-2">09:00</span>
+                            <span>王小明 - 复诊</span>
+                        </li>
+                        <li class="flex items-center">
+                            <span class="bg-primary text-white text-xs px-2 py-1 rounded mr-2">10:30</span>
+                            <span>李小红 - 初诊</span>
+                        </li>
+                        <li class="flex items-center">
+                            <span class="bg-primary text-white text-xs px-2 py-1 rounded mr-2">14:00</span>
+                            <span>张医生 - 会议</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <!-- 右侧内容区 -->
+        <div class="flex-1 p-6 overflow-y-auto">
+            <!-- 内容页面容器 -->
+            <div id="content-container">
+                <!-- 首页内容 -->
+                <div id="dashboard" class="page-content">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-primary mb-2">欢迎使用中医门诊处方开具系统</h2>
+                        <p class="text-text-medium">今天是 <span id="current-date"></span>，祝您工作顺利！</p>
+                    </div>
+
+                    <!-- 统计卡片 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white rounded-lg shadow-card p-6 card-transition hover:shadow-card-hover">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-text-dark">今日接诊</h3>
+                                <span class="bg-primary bg-opacity-10 text-primary p-2 rounded-full">
+                                    <i class="fa fa-user-md"></i>
+                                </span>
+                            </div>
+                            <p class="text-3xl font-bold text-primary">24</p>
+                            <p class="text-sm text-text-medium mt-2">较昨日 <span class="text-green-500">+3</span></p>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg shadow-card p-6 card-transition hover:shadow-card-hover">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-text-dark">待处理处方</h3>
+                                <span class="bg-accent bg-opacity-10 text-accent p-2 rounded-full">
+                                    <i class="fa fa-file-text"></i>
+                                </span>
+                            </div>
+                            <p class="text-3xl font-bold text-accent">7</p>
+                            <p class="text-sm text-text-medium mt-2">较昨日 <span class="text-red-500">+2</span></p>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg shadow-card p-6 card-transition hover:shadow-card-hover">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-text-dark">新增患者</h3>
+                                <span class="bg-green-500 bg-opacity-10 text-green-500 p-2 rounded-full">
+                                    <i class="fa fa-user-plus"></i>
+                                </span>
+                            </div>
+                            <p class="text-3xl font-bold text-green-500">12</p>
+                            <p class="text-sm text-text-medium mt-2">较昨日 <span class="text-green-500">+5</span></p>
+                        </div>
+                        
+                        <div class="bg-white rounded-lg shadow-card p-6 card-transition hover:shadow-card-hover">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-text-dark">药材库存预警</h3>
+                                <span class="bg-yellow-500 bg-opacity-10 text-yellow-500 p-2 rounded-full">
+                                    <i class="fa fa-exclamation-triangle"></i>
+                                </span>
+                            </div>
+                            <p class="text-3xl font-bold text-yellow-500">5</p>
+                            <p class="text-sm text-text-medium mt-2">需要补充</p>
+                        </div>
+                    </div>
+
+                    <!-- 图表和日程 -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- 接诊趋势图 -->
+                        <div class="bg-white rounded-lg shadow-card p-6 lg:col-span-2 card-transition hover:shadow-card-hover">
+                            <h3 class="text-lg font-semibold text-text-dark mb-4">本周接诊趋势</h3>
+                            <div class="h-64">
+                                <canvas id="admissionChart"></canvas>
+                            </div>
+                        </div>
+                        
+                        <!-- 今日预约 -->
+                        <div class="bg-white rounded-lg shadow-card p-6 card-transition hover:shadow-card-hover">
+                            <h3 class="text-lg font-semibold text-text-dark mb-4">今日预约</h3>
+                            <ul class="space-y-4">
+                                <li class="flex items-start">
+                                    <span class="bg-primary text-white text-xs px-2 py-1 rounded mr-3 mt-1">09:00</span>
+                                    <div>
+                                        <p class="font-medium">王小明 <span class="text-sm text-text-medium">(复诊)</span></p>
+                                        <p class="text-xs text-text-medium">主诉：头痛、失眠</p>
+                                    </div>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="bg-primary text-white text-xs px-2 py-1 rounded mr-3 mt-1">10:30</span>
+                                    <div>
+                                        <p class="font-medium">李小红 <span class="text-sm text-text-medium">(初诊)</span></p>
+                                        <p class="text-xs text-text-medium">主诉：胃痛、消化不良</p>
+                                    </div>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="bg-primary text-white text-xs px-2 py-1 rounded mr-3 mt-1">11:15</span>
+                                    <div>
+                                        <p class="font-medium">张三 <span class="text-sm text-text-medium">(复诊)</span></p>
+                                        <p class="text-xs text-text-medium">主诉：关节疼痛</p>
+                                    </div>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="bg-primary text-white text-xs px-2 py-1 rounded mr-3 mt-1">14:00</span>
+                                    <div>
+                                        <p class="font-medium">李四 <span class="text-sm text-text-medium">(初诊)</span></p>
+                                        <p class="text-xs text-text-medium">主诉：咳嗽、痰多</p>
+                                    </div>
+                                </li>
+                                <li class="flex items-start">
+                                    <span class="bg-primary text-white text-xs px-2 py-1 rounded mr-3 mt-1">15:30</span>
+                                    <div>
+                                        <p class="font-medium">王五 <span class="text-sm text-text-medium">(复诊)</span></p>
+                                        <p class="text-xs text-text-medium">主诉：眩晕、乏力</p>
+                                    </div>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- 快捷操作 -->
+                    <div class="mt-8">
+                        <h3 class="text-lg font-semibold text-text-dark mb-4">快捷操作</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <button class="bg-white rounded-lg shadow-card p-4 flex flex-col items-center justify-center card-transition hover:shadow-card-hover">
+                                <span class="bg-primary bg-opacity-10 text-primary p-3 rounded-full mb-2">
+                                    <i class="fa fa-user-plus text-xl"></i>
+                                </span>
+                                <span class="text-text-dark">新增患者</span>
+                            </button>
+                            <button class="bg-white rounded-lg shadow-card p-4 flex flex-col items-center justify-center card-transition hover:shadow-card-hover">
+                                <span class="bg-accent bg-opacity-10 text-accent p-3 rounded-full mb-2">
+                                    <i class="fa fa-file-text text-xl"></i>
+                                </span>
+                                <span class="text-text-dark">开具处方</span>
+                            </button>
+                            <button class="bg-white rounded-lg shadow-card p-4 flex flex-col items-center justify-center card-transition hover:shadow-card-hover">
+                                <span class="bg-green-500 bg-opacity-10 text-green-500 p-3 rounded-full mb-2">
+                                    <i class="fa fa-calendar-plus-o text-xl"></i>
+                                </span>
+                                <span class="text-text-dark">预约管理</span>
+                            </button>
+                            <button class="bg-white rounded-lg shadow-card p-4 flex flex-col items-center justify-center card-transition hover:shadow-card-hover">
+                                <span class="bg-yellow-500 bg-opacity-10 text-yellow-500 p-3 rounded-full mb-2">
+                                    <i class="fa fa-bell text-xl"></i>
+                                </span>
+                                <span class="text-text-dark">随访提醒</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 接诊管理页面 -->
+                <div id="patient-admission" class="page-content hidden">
+                    <div class="mb-6 flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-bold text-primary mb-2">接诊管理</h2>
+                            <p class="text-text-medium">管理患者挂号、就诊记录和处方开具</p>
+                        </div>
+                        <button class="bg-primary text-white px-4 py-2 rounded-lg flex items-center hover:bg-opacity-90 transition-colors">
+                            <i class="fa fa-plus mr-2"></i>
+                            新增挂号
+                        </button>
+                    </div>
+
+                    <!-- 接诊状态标签页 -->
+                    <div class="bg-white rounded-lg shadow-card overflow-hidden mb-6">
+                        <div class="flex border-b">
+                            <button class="admission-tab flex-1 py-4 text-center font-medium text-primary border-b-2 border-primary">
+                                挂号队列
+                            </button>
+                            <button class="admission-tab flex-1 py-4 text-center font-medium text-text-medium hover:text-primary transition-colors">
+                                就诊中
+                            </button>
+                            <button class="admission-tab flex-1 py-4 text-center font-medium text-text-medium hover:text-primary transition-colors">
+                                已完成
+                            </button>
+                        </div>
+
+                        <!-- 挂号队列内容 -->
+                        <div class="admission-content p-6">
+                            <div class="mb-4 flex justify-between items-center">
+                                <div class="relative">
+                                    <input type="text" placeholder="搜索患者..." class="pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                    <i class="fa fa-search absolute left-3 top-3 text-text-medium"></i>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button class="px-3 py-1 border rounded-lg text-text-medium hover:bg-gray-50 transition-colors">
+                                        <i class="fa fa-filter mr-1"></i>
+                                        筛选
+                                    </button>
+                                    <button class="px-3 py-1 border rounded-lg text-text-medium hover:bg-gray-50 transition-colors">
+                                        <i class="fa fa-sort mr-1"></i>
+                                        排序
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full">
+                                    <thead>
+                                        <tr class="bg-gray-50">
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-medium uppercase tracking-wider">患者信息</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-medium uppercase tracking-wider">挂号时间</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-medium uppercase tracking-wider">主诉</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-medium uppercase tracking-wider">状态</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-medium uppercase tracking-wider">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
+                                                        <i class="fa fa-user"></i>
+                                                    </div>
+                                                    <div class="ml-4">
+                                                        <div class="text-sm font-medium text-text-dark">王小明</div>
+                                                        <div class="text-sm text-text-medium">男 | 35岁 | 13812345678</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="text-sm text-text-dark">2025-07-21 09:00</div>
+                                            </td>
+                                            <td class="px-6 py-4">
+                                                <div class="text-sm text-text-dark">头痛、失眠</div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                                    等待中
+                                                </span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button class="text-primary hover:text-primary-dark mr-3">
+                                                    <i class="fa fa-eye"></i> 查看
+                                                </button>
+                                                <button class="text-green-500 hover:text-green-700">
+                                                    <i class="fa fa-stethoscope"></i> 接诊
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
+                                                        <i class="fa fa-user"></i>
+                                                    </div>
+                                                    <div class="ml-4">
+                                                        <div class="text-sm font-medium text-text-dark">李小红</div>
+                                                        <div class="text-sm text-text-medium">女 | 28岁 | 13987654321</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="text-sm text-text-dark">2025-07-21 10:30</div>
+                                            </td>
+                                            <td class="px-6 py-4">
+                                                <div class="text-sm text-text-dark">胃痛、消化不良</div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                                    等待中
+                                                </span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button class="text-primary hover:text-primary-dark mr-3">
+                                                    <i class="fa fa-eye"></i> 查看
+                                                </button>
+                                                <button class="text-green-500 hover:text-green-700">
+                                                    <i class="fa fa-stethoscope"></i> 接诊
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
+                                                        <i class="fa fa-user"></i>
+                                                    </div>
+                                                    <div class="ml-4">
+                                                        <div class="text-sm font-medium text-text-dark">张三</div>
+                                                        <div class="text-sm text-text-medium">男 | 45岁 | 13765432198</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="text-sm text-text-dark">2025-07-21 11:15</div>
+                                            </td>
+                                            <td class="px-6 py-4">
+                                                <div class="text-sm text-text-dark">关节疼痛</div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                                    等待中
+                                                </span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button class="text-primary hover:text-primary-dark mr-3">
+                                                    <i class="fa fa-eye"></i> 查看
+                                                </button>
+                                                <button class="text-green-500 hover:text-green-700">
+                                                    <i class="fa fa-stethoscope"></i> 接诊
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 患者管理页面 -->
+                <div id="patient-management" class="page-content hidden">
+                    <div class="mb-6 flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-bold text-primary mb-2">患者管理</h2>
+                            <p class="text-text-medium">管理患者档案、就诊历史和用药记录</p>
+                        </div>
+                        <button class="bg-primary text-white px-4 py-2 rounded-lg flex items-center hover:bg-opacity-90 transition-colors">
+                            <i class="fa fa-plus mr-2"></i>
+                            新增患者
+                        </button>
+                    </div>
+
+                    <!-- 搜索和筛选 -->
+                    <div class="bg-white rounded-lg shadow-card p-6 mb-6">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="relative">
+                                <input type="text" placeholder="搜索患者姓名、电话..." class="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                <i class="fa fa-search absolute left-3 top-3 text-text-medium"></i>
+                            </div>
+                            <div class="flex space-x-2">
+                                <select class="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                    <option value="">所有性别</option>
+                                    <option value="male">男</option>
+                                    <option value="female">女</option>
+                                </select>
+                                <select class="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                    <option value="">所有年龄段</option>
+                                    <option value="0-18">0-18岁</option>
+                                    <option value="19-35">19-35岁</option>
+                                    <option value="36-50">36-50岁</option>
+                                    <option value="51-65">51-65岁</option>
+                                    <option value="65+">65岁以上</option>
+                                </select>
+                            </div>
+                            <div class="flex space-x-2">
+                                <select class="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                    <option value="">最近就诊</option>
+                                    <option value="7">7天内</option>
+                                    <option value="30">30天内</option>
+                                    <option value="90">90天内</option>
+                                </select>
+                                <button class="bg-primary text-white px-4 py-2 rounded-lg hover:bg-opacity-90 transition-colors">
+                                    <i class="fa fa-filter mr-2"></i>
+                                    筛选
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 患者列表 -->
+                    <div class="bg-white rounded-lg shadow-card overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full">
+                                <thead>
+                                    <tr class="bg-gray-50">
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-text-medium uppercase tracking-wider">患者信息</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-text-medium uppercase tracking-wider">联系方式</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-text-medium uppercase tracking-wider">最近就诊</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-text-medium uppercase tracking-wider">主治医生</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-text-medium uppercase tracking-wider">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    <tr>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center">
+                                                <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
+                                                    <i class="fa fa-user"></i>
+                                                </div>
+                                                <div class="ml-4">
+                                                    <div class="text-sm font-medium text-text-dark">王小明</div>
+                                                    <div class="text-sm text-text-medium">男 | 35岁 | 1990-05-15</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="text-sm text-text-dark">13812345678</div>
+                                            <div class="text-sm text-text-medium">北京市朝阳区</div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="text-sm text-text-dark">2025-07-15</div>
+                                            <div class="text-sm text-text-medium">头痛、失眠</div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="text-sm text-text-dark">张医生</div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                            <button class="text-primary hover:text-primary-dark mr-3">
+                                                <i class="fa fa-eye"></i> 查看
+                                            </button>
+                                            <button class="text-green-500 hover:text-green-700 mr-3">
+                                                <i class="fa fa-stethoscope"></i> 接诊
+                                            </button>
+                                            <button class="text-blue-500 hover:text-blue-700">
+                                                <i class="fa fa-edit"></i> 编辑
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center">
+                                                <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
+                                                    <i class="fa fa-user"></i>
+                                                </div>
+                                                <div class="ml-4">
+                                                    <div class="text-sm font-medium text-text-dark">李小红</div>
+                                                    <div class="text-sm text-text-medium">女 | 28岁 | 1997-03-22</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="text-sm text-text-dark">13987654321</div>
+                                            <div class="text-sm text-text-medium">北京市海淀区</div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="text-sm text-text-dark">2025-07-18</div>
+                                            <div class="text-sm text-text-medium">胃痛、消化不良</div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="text-sm text-text-dark">张医生</div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                            <button class="text-primary hover:text-primary-dark mr-3">
+                                                <i class="fa fa-eye"></i> 查看
+                                            </button>
+                                            <button class="text-green-500 hover:text-green-700 mr-3">
+                                                <i class="fa fa-stethoscope"></i> 接诊
+                                            </button>
+                                            <button class="text-blue-500 hover:text-blue-700">
+                                                <i class="fa fa-edit"></i> 编辑
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center">
+                                                <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
+                                                    <i class="fa fa-user"></i>
+                                                </div>
+                                                <div class="ml-4">
+                                                    <div class="text-sm font-medium text-text-dark">张三</div>
+                                                    <div class="text-sm text-text-medium">男 | 45岁 | 1980-11-08</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="text-sm text-text-dark">13765432198</div>
+                                            <div class="text-sm text-text-medium">北京市西城区</div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="text-sm text-text-dark">2025-07-20</div>
+                                            <div class="text-sm text-text-medium">关节疼痛</div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="text-sm text-text-dark">李医生</div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                            <button class="text-primary hover:text-primary-dark mr-3">
+                                                <i class="fa fa-eye"></i> 查看
+                                            </button>
+                                            <button class="text-green-500 hover:text-green-700 mr-3">
+                                                <i class="fa fa-stethoscope"></i> 接诊
+                                            </button>
+                                            <button class="text-blue-500 hover:text-blue-700">
+                                                <i class="fa fa-edit"></i> 编辑
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center">
+                                                <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
+                                                    <i class="fa fa-user"></i>
+                                                </div>
+                                                <div class="ml-4">
+                                                    <div class="text-sm font-medium text-text-dark">李四</div>
+                                                    <div class="text-sm text-text-medium">男 | 52岁 | 1973-08-14</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="text-sm text-text-dark">13612345678</div>
+                                            <div class="text-sm text-text-medium">北京市东城区</div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="text-sm text-text-dark">2025-07-10</div>
+                                            <div class="text-sm text-text-medium">咳嗽、痰多</div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="text-sm text-text-dark">王医生</div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                            <button class="text-primary hover:text-primary-dark mr-3">
+                                                <i class="fa fa-eye"></i> 查看
+                                            </button>
+                                            <button class="text-green-500 hover:text-green-700 mr-3">
+                                                <i class="fa fa-stethoscope"></i> 接诊
+                                            </button>
+                                            <button class="text-blue-500 hover:text-blue-700">
+                                                <i class="fa fa-edit"></i> 编辑
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200 sm:px-6">
+                            <div class="flex-1 flex justify-between sm:hidden">
+                                <a href="#" class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-text-medium bg-white hover:bg-gray-50">
+                                    上一页
+                                </a>
+                                <a href="#" class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-text-medium bg-white hover:bg-gray-50">
+                                    下一页
+                                </a>
+                            </div>
+                            <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                                <div>
+                                    <p class="text-sm text-text-medium">
+                                        显示 <span class="font-medium">1</span> 到 <span class="font-medium">4</span> 共 <span class="font-medium">12</span> 条结果
+                                    </p>
+                                </div>
+                                <div>
+                                    <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                                        <a href="#" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-text-medium hover:bg-gray-50">
+                                            <span class="sr-only">上一页</span>
+                                            <i class="fa fa-chevron-left"></i>
+                                        </a>
+                                        <a href="#" aria-current="page" class="z-10 bg-primary border-primary text-white relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                            1
+                                        </a>
+                                        <a href="#" class="bg-white border-gray-300 text-text-medium hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                            2
+                                        </a>
+                                        <a href="#" class="bg-white border-gray-300 text-text-medium hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                            3
+                                        </a>
+                                        <a href="#" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-text-medium hover:bg-gray-50">
+                                            <span class="sr-only">下一页</span>
+                                            <i class="fa fa-chevron-right"></i>
+                                        </a>
+                                    </nav>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 处方模板页面 -->
+                <div id="prescription-templates" class="page-content hidden">
+                    <div class="mb-6 flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-bold text-primary mb-2">处方模板管理</h2>
+                            <p class="text-text-medium">管理常用处方模板，提高处方开具效率</p>
+                        </div>
+                        <button class="bg-primary text-white px-4 py-2 rounded-lg flex items-center hover:bg-opacity-90 transition-colors">
+                            <i class="fa fa-plus mr-2"></i>
+                            新增模板
+                        </button>
+                    </div>
+
+                    <!-- 模板分类 -->
+                    <div class="bg-white rounded-lg shadow-card p-6 mb-6">
+                        <div class="flex flex-wrap gap-2">
+                            <button class="px-4 py-2 bg-primary text-white rounded-lg">
+                                全部
+                            </button>
+                            <button class="px-4 py-2 bg-white border border-gray-300 text-text-dark rounded-lg hover:bg-gray-50 transition-colors">
+                                感冒
+                            </button>
+                            <button class="px-4 py-2 bg-white border border-gray-300 text-text-dark rounded-lg hover:bg-gray-50 transition-colors">
+                                头痛
+                            </button>
+                            <button class="px-4 py-2 bg-white border border-gray-300 text-text-dark rounded-lg hover:bg-gray-50 transition-colors">
+                                胃痛
+                            </button>
+                            <button class="px-4 py-2 bg-white border border-gray-300 text-text-dark rounded-lg hover:bg-gray-50 transition-colors">
+                                失眠
+                            </button>
+                            <button class="px-4 py-2 bg-white border border-gray-300 text-text-dark rounded-lg hover:bg-gray-50 transition-colors">
+                                关节疼痛
+                            </button>
+                            <button class="px-4 py-2 bg-white border border-gray-300 text-text-dark rounded-lg hover:bg-gray-50 transition-colors">
+                                咳嗽
+                            </button>
+                            <button class="px-4 py-2 bg-white border border-gray-300 text-text-dark rounded-lg hover:bg-gray-50 transition-colors">
+                                自定义
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 模板列表 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- 模板卡片 1 -->
+                        <div class="bg-white rounded-lg shadow-card overflow-hidden card-transition hover:shadow-card-hover">
+                            <div class="p-6">
+                                <div class="flex justify-between items-start mb-4">
+                                    <h3 class="text-lg font-semibold text-text-dark">感冒清热方</h3>
+                                    <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">感冒</span>
+                                </div>
+                                <p class="text-text-medium text-sm mb-4">适用于风寒感冒，症状为恶寒发热、头痛身痛、无汗而喘、舌苔薄白</p>
+                                <div class="border-t border-gray-100 pt-4">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-sm text-text-medium">创建时间</span>
+                                        <span class="text-sm text-text-dark">2025-06-15</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-sm text-text-medium">创建人</span>
+                                        <span class="text-sm text-text-dark">张医生</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 px-6 py-3 flex justify-end space-x-2">
+                                <button class="text-primary hover:text-primary-dark">
+                                    <i class="fa fa-eye"></i> 查看
+                                </button>
+                                <button class="text-blue-500 hover:text-blue-700">
+                                    <i class="fa fa-edit"></i> 编辑
+                                </button>
+                                <button class="text-green-500 hover:text-green-700">
+                                    <i class="fa fa-clone"></i> 使用
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 模板卡片 2 -->
+                        <div class="bg-white rounded-lg shadow-card overflow-hidden card-transition hover:shadow-card-hover">
+                            <div class="p-6">
+                                <div class="flex justify-between items-start mb-4">
+                                    <h3 class="text-lg font-semibold text-text-dark">头痛缓解方</h3>
+                                    <span class="bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded-full">头痛</span>
+                                </div>
+                                <p class="text-text-medium text-sm mb-4">适用于紧张性头痛，症状为头部两侧或后枕部疼痛，常伴有压迫感或紧箍感</p>
+                                <div class="border-t border-gray-100 pt-4">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-sm text-text-medium">创建时间</span>
+                                        <span class="text-sm text-text-dark">2025-06-20</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-sm text-text-medium">创建人</span>
+                                        <span class="text-sm text-text-dark">李医生</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 px-6 py-3 flex justify-end space-x-2">
+                                <button class="text-primary hover:text-primary-dark">
+                                    <i class="fa fa-eye"></i> 查看
+                                </button>
+                                <button class="text-blue-500 hover:text-blue-700">
+                                    <i class="fa fa-edit"></i> 编辑
+                                </button>
+                                <button class="text-green-500 hover:text-green-700">
+                                    <i class="fa fa-clone"></i> 使用
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 模板卡片 3 -->
+                        <div class="bg-white rounded-lg shadow-card overflow-hidden card-transition hover:shadow-card-hover">
+                            <div class="p-6">
+                                <div class="flex justify-between items-start mb-4">
+                                    <h3 class="text-lg font-semibold text-text-dark">胃痛调理方</h3>
+                                    <span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full">胃痛</span>
+                                </div>
+                                <p class="text-text-medium text-sm mb-4">适用于脾胃虚寒型胃痛，症状为胃部冷痛、喜温喜按、食欲不振、大便溏薄</p>
+                                <div class="border-t border-gray-100 pt-4">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-sm text-text-medium">创建时间</span>
+                                        <span class="text-sm text-text-dark">2025-06-25</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-sm text-text-medium">创建人</span>
+                                        <span class="text-sm text-text-dark">张医生</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 px-6 py-3 flex justify-end space-x-2">
+                                <button class="text-primary hover:text-primary-dark">
+                                    <i class="fa fa-eye"></i> 查看
+                                </button>
+                                <button class="text-blue-500 hover:text-blue-700">
+                                    <i class="fa fa-edit"></i> 编辑
+                                </button>
+                                <button class="text-green-500 hover:text-green-700">
+                                    <i class="fa fa-clone"></i> 使用
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 模板卡片 4 -->
+                        <div class="bg-white rounded-lg shadow-card overflow-hidden card-transition hover:shadow-card-hover">
+                            <div class="p-6">
+                                <div class="flex justify-between items-start mb-4">
+                                    <h3 class="text-lg font-semibold text-text-dark">安神助眠方</h3>
+                                    <span class="bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full">失眠</span>
+                                </div>
+                                <p class="text-text-medium text-sm mb-4">适用于心脾两虚型失眠，症状为失眠多梦、心悸健忘、头晕目眩、肢倦神疲</p>
+                                <div class="border-t border-gray-100 pt-4">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-sm text-text-medium">创建时间</span>
+                                        <span class="text-sm text-text-dark">2025-07-01</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-sm text-text-medium">创建人</span>
+                                        <span class="text-sm text-text-dark">王医生</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 px-6 py-3 flex justify-end space-x-2">
+                                <button class="text-primary hover:text-primary-dark">
+                                    <i class="fa fa-eye"></i> 查看
+                                </button>
+                                <button class="text-blue-500 hover:text-blue-700">
+                                    <i class="fa fa-edit"></i> 编辑
+                                </button>
+                                <button class="text-green-500 hover:text-green-700">
+                                    <i class="fa fa-clone"></i> 使用
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 模板卡片 5 -->
+                        <div class="bg-white rounded-lg shadow-card overflow-hidden card-transition hover:shadow-card-hover">
+                            <div class="p-6">
+                                <div class="flex justify-between items-start mb-4">
+                                    <h3 class="text-lg font-semibold text-text-dark">关节疼痛方</h3>
+                                    <span class="bg-red-100 text-red-800 text-xs px-2 py-1 rounded-full">关节疼痛</span>
+                                </div>
+                                <p class="text-text-medium text-sm mb-4">适用于风湿性关节炎，症状为关节疼痛、肿胀、活动不便，遇寒加重</p>
+                                <div class="border-t border-gray-100 pt-4">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-sm text-text-medium">创建时间</span>
+                                        <span class="text-sm text-text-dark">2025-07-05</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-sm text-text-medium">创建人</span>
+                                        <span class="text-sm text-text-dark">李医生</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 px-6 py-3 flex justify-end space-x-2">
+                                <button class="text-primary hover:text-primary-dark">
+                                    <i class="fa fa-eye"></i> 查看
+                                </button>
+                                <button class="text-blue-500 hover:text-blue-700">
+                                    <i class="fa fa-edit"></i> 编辑
+                                </button>
+                                <button class="text-green-500 hover:text-green-700">
+                                    <i class="fa fa-clone"></i> 使用
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 模板卡片 6 -->
+                        <div class="bg-white rounded-lg shadow-card overflow-hidden card-transition hover:shadow-card-hover">
+                            <div class="p-6">
+                                <div class="flex justify-between items-start mb-4">
+                                    <h3 class="text-lg font-semibold text-text-dark">止咳化痰方</h3>
+                                    <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">咳嗽</span>
+                                </div>
+                                <p class="text-text-medium text-sm mb-4">适用于痰湿咳嗽，症状为咳嗽痰多、色白粘稠、胸闷气短、纳差乏力</p>
+                                <div class="border-t border-gray-100 pt-4">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-sm text-text-medium">创建时间</span>
+                                        <span class="text-sm text-text-dark">2025-07-10</span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-sm text-text-medium">创建人</span>
+                                        <span class="text-sm text-text-dark">张医生</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 px-6 py-3 flex justify-end space-x-2">
+                                <button class="text-primary hover:text-primary-dark">
+                                    <i class="fa fa-eye"></i> 查看
+                                </button>
+                                <button class="text-blue-500 hover:text-blue-700">
+                                    <i class="fa fa-edit"></i> 编辑
+                                </button>
+                                <button class="text-green-500 hover:text-green-700">
+                                    <i class="fa fa-clone"></i> 使用
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 中药管理页面 -->
+                <div id="herb-management" class="page-content hidden">
+                    <div class="mb-6 flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-bold text-primary mb-2">中药管理</h2>
+                            <p class="text-text-medium">管理中药材库存、方剂和配伍禁忌</p>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button class="bg-primary text-white px-4 py-2 rounded-lg flex items-center hover:bg-opacity-90 transition-colors">
+                                <i class="fa fa-plus mr-2"></i>
+                                新增药材
+                            </button>
+                            <button class="bg-white border border-primary text-primary px-4 py-2 rounded-lg flex items-center hover:bg-primary hover:bg-opacity-10 transition-colors">
+                                <i class="fa fa-file-excel-o mr-2"></i>
+                                导出库存
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 中药管理标签页 -->
+                    <div class="bg-white rounded-lg shadow-card overflow-hidden mb-6">
+                        <div class="flex border-b">
+                            <button class="herb-tab flex-1 py-4 text-center font-medium text-primary border-b-2 border-primary">
+                                药材库
+                            </button>
+                            <button class="herb-tab flex-1 py-4 text-center font-medium text-text-medium hover:text-primary transition-colors">
+                                方剂库
+                            </button>
+                            <button class="herb-tab flex-1 py-4 text-center font-medium text-text-medium hover:text-primary transition-colors">
+                                库存管理
+                            </button>
+                            <button class="herb-tab flex-1 py-4 text-center font-medium text-text-medium hover:text-primary transition-colors">
+                                采购管理
+                            </button>
+                        </div>
+
+                        <!-- 药材库内容 -->
+                        <div class="herb-content p-6">
+                            <div class="mb-4 flex justify-between items-center">
+                                <div class="relative">
+                                    <input type="text" placeholder="搜索药材名称、性味..." class="pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                    <i class="fa fa-search absolute left-3 top-3 text-text-medium"></i>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <select class="px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                        <option value="">所有分类</option>
+                                        <option value="root">根茎类</option>
+                                        <option value="leaf">叶类</option>
+                                        <option value="flower">花类</option>
+                                        <option value="fruit">果实类</option>
+                                        <option value="seed">种子类</option>
+                                        <option value="animal">动物类</option>
+                                        <option value="mineral">矿物类</option>
+                                    </select>
+                                    <button class="px-3 py-1 border rounded-lg text-text-medium hover:bg-gray-50 transition-colors">
+                                        <i class="fa fa-filter mr-1"></i>
+                                        筛选
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <!-- 药材卡片 1 -->
+                                <div class="border rounded-lg overflow-hidden card-transition hover:shadow-card-hover">
+                                    <div class="p-4">
+                                        <div class="flex justify-between items-start mb-3">
+                                            <h3 class="text-lg font-semibold text-text-dark">人参</h3>
+                                            <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">根茎类</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">性味：</span>
+                                            <span class="text-sm text-text-dark">甘、微苦、温</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">归经：</span>
+                                            <span class="text-sm text-text-dark">脾、肺、心经</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">功效：</span>
+                                            <span class="text-sm text-text-dark">大补元气，复脉固脱，益精，安神</span>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <span class="text-sm text-text-medium w-16">库存：</span>
+                                            <span class="text-sm text-green-500 font-medium">充足 (1200g)</span>
+                                        </div>
+                                    </div>
+                                    <div class="bg-gray-50 px-4 py-2 flex justify-between">
+                                        <span class="text-sm text-text-medium">单价：¥ 3.5/g</span>
+                                        <button class="text-primary hover:text-primary-dark">
+                                            <i class="fa fa-eye"></i> 详情
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- 药材卡片 2 -->
+                                <div class="border rounded-lg overflow-hidden card-transition hover:shadow-card-hover">
+                                    <div class="p-4">
+                                        <div class="flex justify-between items-start mb-3">
+                                            <h3 class="text-lg font-semibold text-text-dark">当归</h3>
+                                            <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">根茎类</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">性味：</span>
+                                            <span class="text-sm text-text-dark">甘、辛、温</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">归经：</span>
+                                            <span class="text-sm text-text-dark">肝、心、脾经</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">功效：</span>
+                                            <span class="text-sm text-text-dark">补血活血，调经止痛，润肠通便</span>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <span class="text-sm text-text-medium w-16">库存：</span>
+                                            <span class="text-sm text-yellow-500 font-medium">偏低 (350g)</span>
+                                        </div>
+                                    </div>
+                                    <div class="bg-gray-50 px-4 py-2 flex justify-between">
+                                        <span class="text-sm text-text-medium">单价：¥ 1.2/g</span>
+                                        <button class="text-primary hover:text-primary-dark">
+                                            <i class="fa fa-eye"></i> 详情
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- 药材卡片 3 -->
+                                <div class="border rounded-lg overflow-hidden card-transition hover:shadow-card-hover">
+                                    <div class="p-4">
+                                        <div class="flex justify-between items-start mb-3">
+                                            <h3 class="text-lg font-semibold text-text-dark">黄芪</h3>
+                                            <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">根茎类</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">性味：</span>
+                                            <span class="text-sm text-text-dark">甘、微温</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">归经：</span>
+                                            <span class="text-sm text-text-dark">肺、脾经</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">功效：</span>
+                                            <span class="text-sm text-text-dark">补气固表，利尿托毒，排脓，敛疮生肌</span>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <span class="text-sm text-text-medium w-16">库存：</span>
+                                            <span class="text-sm text-green-500 font-medium">充足 (2000g)</span>
+                                        </div>
+                                    </div>
+                                    <div class="bg-gray-50 px-4 py-2 flex justify-between">
+                                        <span class="text-sm text-text-medium">单价：¥ 0.8/g</span>
+                                        <button class="text-primary hover:text-primary-dark">
+                                            <i class="fa fa-eye"></i> 详情
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- 药材卡片 4 -->
+                                <div class="border rounded-lg overflow-hidden card-transition hover:shadow-card-hover">
+                                    <div class="p-4">
+                                        <div class="flex justify-between items-start mb-3">
+                                            <h3 class="text-lg font-semibold text-text-dark">枸杞子</h3>
+                                            <span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full">果实类</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">性味：</span>
+                                            <span class="text-sm text-text-dark">甘、平</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">归经：</span>
+                                            <span class="text-sm text-text-dark">肝、肾经</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">功效：</span>
+                                            <span class="text-sm text-text-dark">滋补肝肾，益精明目</span>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <span class="text-sm text-text-medium w-16">库存：</span>
+                                            <span class="text-sm text-green-500 font-medium">充足 (1500g)</span>
+                                        </div>
+                                    </div>
+                                    <div class="bg-gray-50 px-4 py-2 flex justify-between">
+                                        <span class="text-sm text-text-medium">单价：¥ 0.6/g</span>
+                                        <button class="text-primary hover:text-primary-dark">
+                                            <i class="fa fa-eye"></i> 详情
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- 药材卡片 5 -->
+                                <div class="border rounded-lg overflow-hidden card-transition hover:shadow-card-hover">
+                                    <div class="p-4">
+                                        <div class="flex justify-between items-start mb-3">
+                                            <h3 class="text-lg font-semibold text-text-dark">白芍</h3>
+                                            <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">根茎类</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">性味：</span>
+                                            <span class="text-sm text-text-dark">苦、酸、微寒</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">归经：</span>
+                                            <span class="text-sm text-text-dark">肝、脾经</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">功效：</span>
+                                            <span class="text-sm text-text-dark">养血柔肝，缓中止痛，敛阴收汗</span>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <span class="text-sm text-text-medium w-16">库存：</span>
+                                            <span class="text-sm text-red-500 font-medium">紧缺 (120g)</span>
+                                        </div>
+                                    </div>
+                                    <div class="bg-gray-50 px-4 py-2 flex justify-between">
+                                        <span class="text-sm text-text-medium">单价：¥ 1.0/g</span>
+                                        <button class="text-primary hover:text-primary-dark">
+                                            <i class="fa fa-eye"></i> 详情
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- 药材卡片 6 -->
+                                <div class="border rounded-lg overflow-hidden card-transition hover:shadow-card-hover">
+                                    <div class="p-4">
+                                        <div class="flex justify-between items-start mb-3">
+                                            <h3 class="text-lg font-semibold text-text-dark">甘草</h3>
+                                            <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full">根茎类</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">性味：</span>
+                                            <span class="text-sm text-text-dark">甘、平</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">归经：</span>
+                                            <span class="text-sm text-text-dark">心、肺、脾、胃经</span>
+                                        </div>
+                                        <div class="flex items-center mb-2">
+                                            <span class="text-sm text-text-medium w-16">功效：</span>
+                                            <span class="text-sm text-text-dark">补脾益气，清热解毒，祛痰止咳，缓急止痛</span>
+                                        </div>
+                                        <div class="flex items-center">
+                                            <span class="text-sm text-text-medium w-16">库存：</span>
+                                            <span class="text-sm text-green-500 font-medium">充足 (1800g)</span>
+                                        </div>
+                                    </div>
+                                    <div class="bg-gray-50 px-4 py-2 flex justify-between">
+                                        <span class="text-sm text-text-medium">单价：¥ 0.5/g</span>
+                                        <button class="text-primary hover:text-primary-dark">
+                                            <i class="fa fa-eye"></i> 详情
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 分页 -->
+                            <div class="mt-6 flex justify-center">
+                                <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                                    <a href="#" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-text-medium hover:bg-gray-50">
+                                        <span class="sr-only">上一页</span>
+                                        <i class="fa fa-chevron-left"></i>
+                                    </a>
+                                    <a href="#" aria-current="page" class="z-10 bg-primary border-primary text-white relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                        1
+                                    </a>
+                                    <a href="#" class="bg-white border-gray-300 text-text-medium hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                        2
+                                    </a>
+                                    <a href="#" class="bg-white border-gray-300 text-text-medium hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">
+                                        3
+                                    </a>
+                                    <a href="#" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-text-medium hover:bg-gray-50">
+                                        <span class="sr-only">下一页</span>
+                                        <i class="fa fa-chevron-right"></i>
+                                    </a>
+                                </nav>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 医生管理页面 -->
+                <div id="doctor-management" class="page-content hidden">
+                    <div class="mb-6 flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-bold text-primary mb-2">医生管理</h2>
+                            <p class="text-text-medium">管理医生信息、出诊时间和接诊统计</p>
+                        </div>
+                        <button class="bg-primary text-white px-4 py-2 rounded-lg flex items-center hover:bg-opacity-90 transition-colors">
+                            <i class="fa fa-plus mr-2"></i>
+                            新增医生
+                        </button>
+                    </div>
+
+                    <!-- 医生列表 -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                        <!-- 医生卡片 1 -->
+                        <div class="bg-white rounded-lg shadow-card overflow-hidden card-transition hover:shadow-card-hover">
+                            <div class="p-6">
+                                <div class="flex items-center mb-4">
+                                    <img src="https://p3-doubao-search-sign.byteimg.com/tos-cn-i-xv4ileqgde/2046273b044240849077b3bec1e09742~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763098060&x-signature=HA2AzFLiP54n2j8y5jDNB9hIRzM%3D" alt="张医生" class="h-16 w-16 rounded-full object-cover border-2 border-primary">
+                                    <div class="ml-4">
+                                        <h3 class="text-lg font-semibold text-text-dark">张医生</h3>
+                                        <p class="text-sm text-text-medium">主任医师 | 中医内科</p>
+                                    </div>
+                                </div>
+                                <div class="space-y-2 mb-4">
+                                    <div class="flex items-center">
+                                        <i class="fa fa-phone text-primary w-5"></i>
+                                        <span class="text-sm text-text-dark ml-2">13812345678</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <i class="fa fa-envelope text-primary w-5"></i>
+                                        <span class="text-sm text-text-dark ml-2">zhang@example.com</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <i class="fa fa-graduation-cap text-primary w-5"></i>
+                                        <span class="text-sm text-text-dark ml-2">北京中医药大学 | 博士</span>
+                                    </div>
+                                </div>
+                                <div class="border-t border-gray-100 pt-4">
+                                    <h4 class="text-sm font-medium text-text-dark mb-2">出诊时间</h4>
+                                    <div class="flex flex-wrap gap-1">
+                                        <span class="bg-primary bg-opacity-10 text-primary text-xs px-2 py-1 rounded">周一上午</span>
+                                        <span class="bg-primary bg-opacity-10 text-primary text-xs px-2 py-1 rounded">周二下午</span>
+                                        <span class="bg-primary bg-opacity-10 text-primary text-xs px-2 py-1 rounded">周四上午</span>
+                                        <span class="bg-primary bg-opacity-10 text-primary text-xs px-2 py-1 rounded">周五全天</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 px-6 py-3 flex justify-end space-x-2">
+                                <button class="text-primary hover:text-primary-dark">
+                                    <i class="fa fa-eye"></i> 详情
+                                </button>
+                                <button class="text-blue-500 hover:text-blue-700">
+                                    <i class="fa fa-edit"></i> 编辑
+                                </button>
+                                <button class="text-green-500 hover:text-green-700">
+                                    <i class="fa fa-calendar"></i> 排班
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 医生卡片 2 -->
+                        <div class="bg-white rounded-lg shadow-card overflow-hidden card-transition hover:shadow-card-hover">
+                            <div class="p-6">
+                                <div class="flex items-center mb-4">
+                                    <img src="https://p3-doubao-search-sign.byteimg.com/labis/4b0255c32c1c5608f70ad019c0dcfbd7~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763098060&x-signature=DdvOJsM0GU9AJMa4ys2ETeai0nA%3D" alt="李医生" class="h-16 w-16 rounded-full object-cover border-2 border-primary">
+                                    <div class="ml-4">
+                                        <h3 class="text-lg font-semibold text-text-dark">李医生</h3>
+                                        <p class="text-sm text-text-medium">副主任医师 | 中医骨伤科</p>
+                                    </div>
+                                </div>
+                                <div class="space-y-2 mb-4">
+                                    <div class="flex items-center">
+                                        <i class="fa fa-phone text-primary w-5"></i>
+                                        <span class="text-sm text-text-dark ml-2">13987654321</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <i class="fa fa-envelope text-primary w-5"></i>
+                                        <span class="text-sm text-text-dark ml-2">li@example.com</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <i class="fa fa-graduation-cap text-primary w-5"></i>
+                                        <span class="text-sm text-text-dark ml-2">上海中医药大学 | 硕士</span>
+                                    </div>
+                                </div>
+                                <div class="border-t border-gray-100 pt-4">
+                                    <h4 class="text-sm font-medium text-text-dark mb-2">出诊时间</h4>
+                                    <div class="flex flex-wrap gap-1">
+                                        <span class="bg-primary bg-opacity-10 text-primary text-xs px-2 py-1 rounded">周一全天</span>
+                                        <span class="bg-primary bg-opacity-10 text-primary text-xs px-2 py-1 rounded">周三上午</span>
+                                        <span class="bg-primary bg-opacity-10 text-primary text-xs px-2 py-1 rounded">周四下午</span>
+                                        <span class="bg-primary bg-opacity-10 text-primary text-xs px-2 py-1 rounded">周六上午</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 px-6 py-3 flex justify-end space-x-2">
+                                <button class="text-primary hover:text-primary-dark">
+                                    <i class="fa fa-eye"></i> 详情
+                                </button>
+                                <button class="text-blue-500 hover:text-blue-700">
+                                    <i class="fa fa-edit"></i> 编辑
+                                </button>
+                                <button class="text-green-500 hover:text-green-700">
+                                    <i class="fa fa-calendar"></i> 排班
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 医生卡片 3 -->
+                        <div class="bg-white rounded-lg shadow-card overflow-hidden card-transition hover:shadow-card-hover">
+                            <div class="p-6">
+                                <div class="flex items-center mb-4">
+                                    <img src="https://p11-doubao-search-sign.byteimg.com/labis/7ecb5712639b7aef209ccfb56240a3fb~tplv-be4g95zd3a-image.jpeg?rk3s=542c0f93&x-expires=1763098059&x-signature=6muNDA5Y0nmMI2Xr5cB4tuWuzno%3D" alt="王医生" class="h-16 w-16 rounded-full object-cover border-2 border-primary">
+                                    <div class="ml-4">
+                                        <h3 class="text-lg font-semibold text-text-dark">王医生</h3>
+                                        <p class="text-sm text-text-medium">主治医师 | 中医针灸科</p>
+                                    </div>
+                                </div>
+                                <div class="space-y-2 mb-4">
+                                    <div class="flex items-center">
+                                        <i class="fa fa-phone text-primary w-5"></i>
+                                        <span class="text-sm text-text-dark ml-2">13765432198</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <i class="fa fa-envelope text-primary w-5"></i>
+                                        <span class="text-sm text-text-dark ml-2">wang@example.com</span>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <i class="fa fa-graduation-cap text-primary w-5"></i>
+                                        <span class="text-sm text-text-dark ml-2">广州中医药大学 | 硕士</span>
+                                    </div>
+                                </div>
+                                <div class="border-t border-gray-100 pt-4">
+                                    <h4 class="text-sm font-medium text-text-dark mb-2">出诊时间</h4>
+                                    <div class="flex flex-wrap gap-1">
+                                        <span class="bg-primary bg-opacity-10 text-primary text-xs px-2 py-1 rounded">周二上午</span>
+                                        <span class="bg-primary bg-opacity-10 text-primary text-xs px-2 py-1 rounded">周三下午</span>
+                                        <span class="bg-primary bg-opacity-10 text-primary text-xs px-2 py-1 rounded">周五上午</span>
+                                        <span class="bg-primary bg-opacity-10 text-primary text-xs px-2 py-1 rounded">周日上午</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="bg-gray-50 px-6 py-3 flex justify-end space-x-2">
+                                <button class="text-primary hover:text-primary-dark">
+                                    <i class="fa fa-eye"></i> 详情
+                                </button>
+                                <button class="text-blue-500 hover:text-blue-700">
+                                    <i class="fa fa-edit"></i> 编辑
+                                </button>
+                                <button class="text-green-500 hover:text-green-700">
+                                    <i class="fa fa-calendar"></i> 排班
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 接诊统计 -->
+                    <div class="bg-white rounded-lg shadow-card p-6">
+                        <h3 class="text-lg font-semibold text-text-dark mb-4">接诊统计</h3>
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div>
+                                <h4 class="text-md font-medium text-text-dark mb-3">医生接诊量对比</h4>
+                                <div class="h-64">
+                                    <canvas id="doctorComparisonChart"></canvas>
+                                </div>
+                            </div>
+                            <div>
+                                <h4 class="text-md font-medium text-text-dark mb-3">月度接诊趋势</h4>
+                                <div class="h-64">
+                                    <canvas id="monthlyTrendChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 系统设置页面 -->
+                <div id="system-settings" class="page-content hidden">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-primary mb-2">系统设置</h2>
+                        <p class="text-text-medium">管理用户权限、系统参数和数据备份</p>
+                    </div>
+
+                    <!-- 设置标签页 -->
+                    <div class="bg-white rounded-lg shadow-card overflow-hidden">
+                        <div class="flex border-b">
+                            <button class="settings-tab flex-1 py-4 text-center font-medium text-primary border-b-2 border-primary">
+                                用户权限
+                            </button>
+                            <button class="settings-tab flex-1 py-4 text-center font-medium text-text-medium hover:text-primary transition-colors">
+                                系统参数
+                            </button>
+                            <button class="settings-tab flex-1 py-4 text-center font-medium text-text-medium hover:text-primary transition-colors">
+                                数据备份
+                            </button>
+                            <button class="settings-tab flex-1 py-4 text-center font-medium text-text-medium hover:text-primary transition-colors">
+                                操作日志
+                            </button>
+                        </div>
+
+                        <!-- 用户权限内容 -->
+                        <div class="settings-content p-6">
+                            <div class="mb-6 flex justify-between items-center">
+                                <div class="relative">
+                                    <input type="text" placeholder="搜索用户..." class="pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                    <i class="fa fa-search absolute left-3 top-3 text-text-medium"></i>
+                                </div>
+                                <button class="bg-primary text-white px-4 py-2 rounded-lg flex items-center hover:bg-opacity-90 transition-colors">
+                                    <i class="fa fa-plus mr-2"></i>
+                                    新增用户
+                                </button>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full">
+                                    <thead>
+                                        <tr class="bg-gray-50">
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-medium uppercase tracking-wider">用户信息</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-medium uppercase tracking-wider">角色</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-medium uppercase tracking-wider">状态</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-medium uppercase tracking-wider">最后登录</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-text-medium uppercase tracking-wider">操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
+                                                        <i class="fa fa-user-md"></i>
+                                                    </div>
+                                                    <div class="ml-4">
+                                                        <div class="text-sm font-medium text-text-dark">张医生</div>
+                                                        <div class="text-sm text-text-medium">zhang@example.com</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                                                    医生
+                                                </span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                                    活跃
+                                                </span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-text-dark">
+                                                2025-07-21 08:30
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button class="text-primary hover:text-primary-dark mr-3">
+                                                    <i class="fa fa-eye"></i> 查看
+                                                </button>
+                                                <button class="text-blue-500 hover:text-blue-700 mr-3">
+                                                    <i class="fa fa-edit"></i> 编辑
+                                                </button>
+                                                <button class="text-red-500 hover:text-red-700">
+                                                    <i class="fa fa-lock"></i> 禁用
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
+                                                        <i class="fa fa-user-md"></i>
+                                                    </div>
+                                                    <div class="ml-4">
+                                                        <div class="text-sm font-medium text-text-dark">李医生</div>
+                                                        <div class="text-sm text-text-medium">li@example.com</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                                                    医生
+                                                </span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                                    活跃
+                                                </span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-text-dark">
+                                                2025-07-21 09:15
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button class="text-primary hover:text-primary-dark mr-3">
+                                                    <i class="fa fa-eye"></i> 查看
+                                                </button>
+                                                <button class="text-blue-500 hover:text-blue-700 mr-3">
+                                                    <i class="fa fa-edit"></i> 编辑
+                                                </button>
+                                                <button class="text-red-500 hover:text-red-700">
+                                                    <i class="fa fa-lock"></i> 禁用
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
+                                                        <i class="fa fa-user"></i>
+                                                    </div>
+                                                    <div class="ml-4">
+                                                        <div class="text-sm font-medium text-text-dark">王护士</div>
+                                                        <div class="text-sm text-text-medium">wang@example.com</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-purple-100 text-purple-800">
+                                                    护士
+                                                </span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                                    活跃
+                                                </span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-text-dark">
+                                                2025-07-21 08:00
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button class="text-primary hover:text-primary-dark mr-3">
+                                                    <i class="fa fa-eye"></i> 查看
+                                                </button>
+                                                <button class="text-blue-500 hover:text-blue-700 mr-3">
+                                                    <i class="fa fa-edit"></i> 编辑
+                                                </button>
+                                                <button class="text-red-500 hover:text-red-700">
+                                                    <i class="fa fa-lock"></i> 禁用
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
+                                                        <i class="fa fa-user"></i>
+                                                    </div>
+                                                    <div class="ml-4">
+                                                        <div class="text-sm font-medium text-text-dark">赵药师</div>
+                                                        <div class="text-sm text-text-medium">zhao@example.com</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
+                                                    药师
+                                                </span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                                    活跃
+                                                </span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-text-dark">
+                                                2025-07-21 08:45
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button class="text-primary hover:text-primary-dark mr-3">
+                                                    <i class="fa fa-eye"></i> 查看
+                                                </button>
+                                                <button class="text-blue-500 hover:text-blue-700 mr-3">
+                                                    <i class="fa fa-edit"></i> 编辑
+                                                </button>
+                                                <button class="text-red-500 hover:text-red-700">
+                                                    <i class="fa fa-lock"></i> 禁用
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <div class="flex items-center">
+                                                    <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500">
+                                                        <i class="fa fa-user"></i>
+                                                    </div>
+                                                    <div class="ml-4">
+                                                        <div class="text-sm font-medium text-text-dark">管理员</div>
+                                                        <div class="text-sm text-text-medium">admin@example.com</div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+                                                    管理员
+                                                </span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                                                    活跃
+                                                </span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-text-dark">
+                                                2025-07-21 07:30
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                                <button class="text-primary hover:text-primary-dark mr-3">
+                                                    <i class="fa fa-eye"></i> 查看
+                                                </button>
+                                                <button class="text-blue-500 hover:text-blue-700 mr-3">
+                                                    <i class="fa fa-edit"></i> 编辑
+                                                </button>
+                                                <button class="text-gray-400 cursor-not-allowed">
+                                                    <i class="fa fa-lock"></i> 禁用
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-secondary text-white py-4">
+        <div class="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center">
+            <div class="mb-4 md:mb-0">
+                <p>&copy; 2025 中医门诊处方开具系统. 保留所有权利.</p>
+            </div>
+            <div class="flex space-x-4">
+                <a href="#" class="hover:text-gold transition-colors">
+                    <i class="fa fa-question-circle"></i> 帮助中心
+                </a>
+                <a href="#" class="hover:text-gold transition-colors">
+                    <i class="fa fa-file-text"></i> 使用手册
+                </a>
+                <a href="#" class="hover:text-gold transition-colors">
+                    <i class="fa fa-envelope"></i> 联系我们
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // 当前日期显示
+        document.addEventListener('DOMContentLoaded', function() {
+            const currentDateEl = document.getElementById('current-date');
+            const now = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+            currentDateEl.textContent = now.toLocaleDateString('zh-CN', options);
+
+            // 页面切换
+            const navLinks = document.querySelectorAll('.nav-link');
+            const pageContents = document.querySelectorAll('.page-content');
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const target = this.getAttribute('data-target');
+                    
+                    // 更新导航样式
+                    navLinks.forEach(navLink => {
+                        navLink.classList.remove('bg-primary', 'bg-opacity-70');
+                        navLink.classList.add('hover:bg-primary', 'hover:bg-opacity-50');
+                    });
+                    this.classList.add('bg-primary', 'bg-opacity-70');
+                    this.classList.remove('hover:bg-primary', 'hover:bg-opacity-50');
+                    
+                    // 显示对应页面
+                    pageContents.forEach(page => {
+                        page.classList.add('hidden');
+                    });
+                    document.getElementById(target).classList.remove('hidden');
+                });
+            });
+
+            // 接诊管理标签页
+            const admissionTabs = document.querySelectorAll('.admission-tab');
+            admissionTabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    admissionTabs.forEach(t => {
+                        t.classList.remove('text-primary', 'border-b-2', 'border-primary');
+                        t.classList.add('text-text-medium');
+                    });
+                    this.classList.add('text-primary', 'border-b-2', 'border-primary');
+                    this.classList.remove('text-text-medium');
+                });
+            });
+
+            // 中药管理标签页
+            const herbTabs = document.querySelectorAll('.herb-tab');
+            herbTabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    herbTabs.forEach(t => {
+                        t.classList.remove('text-primary', 'border-b-2', 'border-primary');
+                        t.classList.add('text-text-medium');
+                    });
+                    this.classList.add('text-primary', 'border-b-2', 'border-primary');
+                    this.classList.remove('text-text-medium');
+                });
+            });
+
+            // 系统设置标签页
+            const settingsTabs = document.querySelectorAll('.settings-tab');
+            settingsTabs.forEach(tab => {
+                tab.addEventListener('click', function() {
+                    settingsTabs.forEach(t => {
+                        t.classList.remove('text-primary', 'border-b-2', 'border-primary');
+                        t.classList.add('text-text-medium');
+                    });
+                    this.classList.add('text-primary', 'border-b-2', 'border-primary');
+                    this.classList.remove('text-text-medium');
+                });
+            });
+
+            // 背景音乐控制
+            const musicToggle = document.getElementById('musicToggle');
+            const backgroundMusic = document.getElementById('backgroundMusic');
+            
+            // 替换为实际可用的音乐链接
+            backgroundMusic.src = 'https://example.com/patch-adams-theme.mp3';
+            
+            musicToggle.addEventListener('click', function() {
+                if (backgroundMusic.paused) {
+                    backgroundMusic.play().catch(error => {
+                        console.log('音乐播放失败:', error);
+                        // 尝试用户交互后播放
+                        musicToggle.addEventListener('click', function playOnInteraction() {
+                            backgroundMusic.play();
+                            musicToggle.removeEventListener('click', playOnInteraction);
+                        }, { once: true });
+                    });
+                } else {
+                    backgroundMusic.pause();
+                }
+            });
+
+            // 接诊趋势图表
+            const admissionCtx = document.getElementById('admissionChart').getContext('2d');
+            const admissionChart = new Chart(admissionCtx, {
+                type: 'line',
+                data: {
+                    labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+                    datasets: [{
+                        label: '接诊人数',
+                        data: [18, 25, 22, 30, 28, 15, 10],
+                        backgroundColor: 'rgba(139, 69, 19, 0.1)',
+                        borderColor: '#8B4513',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 医生接诊量对比图表
+            const doctorComparisonCtx = document.getElementById('doctorComparisonChart').getContext('2d');
+            const doctorComparisonChart = new Chart(doctorComparisonCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['张医生', '李医生', '王医生'],
+                    datasets: [{
+                        label: '本月接诊量',
+                        data: [120, 95, 80],
+                        backgroundColor: [
+                            'rgba(139, 69, 19, 0.7)',
+                            'rgba(139, 69, 19, 0.5)',
+                            'rgba(139, 69, 19, 0.3)'
+                        ],
+                        borderColor: [
+                            '#8B4513',
+                            '#8B4513',
+                            '#8B4513'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 月度接诊趋势图表
+            const monthlyTrendCtx = document.getElementById('monthlyTrendChart').getContext('2d');
+            const monthlyTrendChart = new Chart(monthlyTrendCtx, {
+                type: 'line',
+                data: {
+                    labels: ['1月', '2月', '3月', '4月', '5月', '6月', '7月'],
+                    datasets: [{
+                        label: '总接诊量',
+                        data: [320, 280, 350, 420, 380, 450, 480],
+                        backgroundColor: 'rgba(183, 28, 28, 0.1)',
+                        borderColor: '#B71C1C',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
